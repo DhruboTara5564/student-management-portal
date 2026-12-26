@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { gradingChanged, type Exam, type ExamListItem, type Question } from 'portal-shared';
+import { gradingChanged,getExamStatus, type Exam, type ExamListItem, type Question } from 'portal-shared';
 import { api } from '../api';
 import ExamQuestionEditor, { emptyQuestion } from '../components/ExamQuestionEditor';
 import CopyLinkButton from '../components/CopyLinkButton';
@@ -42,11 +42,11 @@ export default function ExamsPage() {
   }
   useEffect(load, []);
   useEffect(() => {
-    if (!editing) return;
+   // if (!editing) return;
 
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [editing]);
+  }, []);
 
   function reset() {
     setEditing(null);
@@ -207,6 +207,7 @@ export default function ExamsPage() {
           {exams.map((e) => (
             <li key={e.id}>
               <strong>{e.title}</strong>
+              <span className="meta">{getExamStatus(e.starts_at, e.ends_at, now)}</span>
               <span className="meta">{e.submission_count} submissions</span>
               {e.starts_at && e.ends_at && <span className="meta">{fmtDateTime(e.starts_at)} to {fmtDateTime(e.ends_at)}</span>}
               <code>/exam/{e.share_token}</code>
