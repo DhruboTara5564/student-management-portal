@@ -19,9 +19,22 @@ describe('Common lookup indexes migration', () => {
     await db.destroy();
   });
 
-  it.each(indexes)('creates a non-unique index on $table.$column', async ({ table, column, name }) => {
+  it.each(indexes)('creates the non-unique index $name', async ({ table, column, name }) => {
     const list = await db.query(`PRAGMA index_list("${table}")`);
     expect(list).toContainEqual(expect.objectContaining({ name, unique: 0 }));
+    const columns = await db.query(`PRAGMA index_info("${name}")`);
+    expect(columns.map((entry: { name: string }) => entry.name)).toEqual([column]);
+  });
+
+  it.each(indexes)('declares $name in ORM metadata', async ({ table, column, name }) => {
+    const entity = db.entityMetadatas.find((metadata) => metadata.tableName === table);
+    const index = entity?.indices.find((metadata) => metadata.name === name);
+
+    expect(index).toMatchObject({
+      name,
+      isUnique: false,
+      columns: [expect.objectContaining({ databaseName: column })],
+    });
     const columns = await db.query(`PRAGMA index_info("${name}")`);
     expect(columns.map((entry: { name: string }) => entry.name)).toEqual([column]);
   });
