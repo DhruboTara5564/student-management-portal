@@ -1,8 +1,9 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
 import { ExamEntity } from './exams';
 import { StudentEntity } from './students';
 
 @Entity('exam_submissions')
+@Index('IDX_exam_submissions_student_id', ['student_id'])
 @Unique(['exam_id', 'student_id'])
 export class ExamSubmissionEntity {
   @PrimaryGeneratedColumn({ type: 'integer' })
@@ -14,7 +15,7 @@ export class ExamSubmissionEntity {
   @Column({ type: 'integer' })
   student_id!: number;
 
-  // JSON text of number[]
+  // JSON text of (number | number[] | string | null)[]
   @Column({ type: 'text' })
   answers!: string;
 

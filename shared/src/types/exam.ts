@@ -7,13 +7,29 @@ export interface SingleQuestion {
   marks: number;
 }
 
-// Union of all supported question shapes (extended by later issues).
-export type Question = SingleQuestion;
+// One select-all-that-apply MCQ. `answers` contains indexes into `options`.
+export interface MultipleQuestion {
+  type: 'multiple';
+  question: string;
+  options: string[];
+  answers: number[];
+  marks: number;
+}
+
+// Any accepted answer earns full marks after trimming and ignoring case.
+export interface ShortQuestion {
+  type: 'short';
+  question: string;
+  accepted: string[];
+  marks: number;
+}
+
+export type Question = SingleQuestion | MultipleQuestion | ShortQuestion;
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
-// Question as shown to students: no answer key.
-export type PublicQuestion = DistributiveOmit<Question, 'answer'>;
+// Question as shown to students: no answer keys.
+export type PublicQuestion = DistributiveOmit<Question, 'answer' | 'answers' | 'accepted'>;
 
 // Row of the exams table (questions is stored as JSON text).
 export interface ExamRow {
@@ -27,6 +43,7 @@ export interface ExamRow {
   story: string | null;
   share_token: string;
   created_at: string;
+  semester_id: number;
 }
 
 // Exam with questions parsed.
@@ -71,6 +88,7 @@ export interface ExamListItem {
   ends_at: string | null;
   share_token: string;
   created_at: string;
+  semester_id: number;
   submission_count: number;
 }
 
@@ -112,10 +130,30 @@ export interface ExamSubmissionRow {
   submitted_at: string;
 }
 
-// Body of POST /exams/:token/submit. answers[i] is the chosen option index for question i.
+export interface ExamAnalysisQuestion {
+  index: number;
+  question: string;
+  marks: number;
+  answered: number;
+  correct: number;
+  // correct / submission_count, so unanswered counts as wrong; one decimal, null without submissions
+  percent_correct: number | null;
+  option_counts: number[];
+  correct_options: number[];
+}
+
+// GET /exams/:id/analysis (admin only: includes the answer key).
+export interface ExamAnalysis {
+  submission_count: number;
+  questions: ExamAnalysisQuestion[];
+}
+
+// Each submission entry is an option index, a list of indexes, short text, or null.
+export type SubmittedAnswer = number | number[] | string | null;
+
 export interface SubmitExamInput {
   roll_number: string;
-  answers: (number | null)[];
+  answers: SubmittedAnswer[];
 }
 
 // POST /exams/:token/submit

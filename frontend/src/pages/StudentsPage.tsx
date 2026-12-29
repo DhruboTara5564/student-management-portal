@@ -19,6 +19,9 @@ export default function StudentsPage() {
   const addRef = useRef<HTMLDialogElement>(null);
   const bulkRef = useRef<HTMLDialogElement>(null);
   const deleteRef = useRef<HTMLDialogElement>(null);
+  const rollRef = useRef<HTMLInputElement>(null);
+  const deleteCancelRef = useRef<HTMLButtonElement>(null);
+  const bulkTextRef = useRef<HTMLTextAreaElement>(null);
   const [toDelete, setToDelete] = useState<Student | null>(null);
 
   function load() {
@@ -35,6 +38,7 @@ export default function StudentsPage() {
     setName(student ? student.name : '');
     setEmail(student?.email || '');
     addRef.current?.showModal();
+    rollRef.current?.focus();
   }
 
   async function saveStudent(e: FormEvent) {
@@ -83,7 +87,10 @@ export default function StudentsPage() {
     }
   }
 
-  const shown = students.filter((s) => s.roll_number.includes(query.trim()));
+    const search = query.trim().toLowerCase();
+    const shown = students.filter((s) =>
+      [s.roll_number, s.name, s.email ?? ''].some((value) => value.toLowerCase().includes(search)),
+    );
 
   return (
     <div className="page">
@@ -91,16 +98,16 @@ export default function StudentsPage() {
       <Select value={section} onChange={setSection} options={SECTION_OPTIONS} label="Section" />
 
       <div className="toolbar">
-        <input placeholder="Search by roll number" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input placeholder="Search by roll number, name or email" value={query} onChange={(e) => setQuery(e.target.value)} />
         <button className="spacer" onClick={() => openForm()}>Add student</button>
-        <button className="btn-ghost" onClick={() => { setError(''); bulkRef.current?.showModal(); }}>Bulk import</button>
+        <button className="btn-ghost" onClick={() => { setError(''); bulkRef.current?.showModal();bulkTextRef.current?.focus(); }}>Bulk import</button>
       </div>
       {error && <p className="error">{error}</p>}
 
-      <dialog ref={addRef} className="modal" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
+      <dialog ref={addRef} aria-labelledby="student-form-title" className="modal" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
         <form onSubmit={saveStudent}>
-          <h2>{editingId ? 'Edit student' : 'Add student'}</h2>
-          <input placeholder="Roll number" value={rollNumber} onChange={(e) => setRollNumber(e.target.value)} />
+          <h2 id="student-form-title">{editingId ? 'Edit student' : 'Add student'}</h2>
+          <input ref={rollRef} placeholder="Roll number" value={rollNumber} onChange={(e) => setRollNumber(e.target.value)} />
           <input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
           <input type="email" placeholder="Email (optional)" value={email} onChange={(e) => setEmail(e.target.value)} />
           <Select value={formSection} onChange={setFormSection} options={SECTION_OPTIONS} label="Student section" />
@@ -112,21 +119,21 @@ export default function StudentsPage() {
         </form>
       </dialog>
 
-      <dialog ref={deleteRef} className="modal" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
-        <h2>Delete student</h2>
+      <dialog ref={deleteRef} aria-labelledby="delete-title" className="modal" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
+        <h2 id="delete-title">Delete student</h2>
         <p>Delete {toDelete?.roll_number} {toDelete?.name}? Their attendance and exam submissions are deleted too. This cannot be undone.</p>
         {error && <p className="error">{error}</p>}
         <div className="modal-actions">
-          <button type="button" className="btn-ghost" onClick={() => deleteRef.current?.close()}>Cancel</button>
+          <button ref={deleteCancelRef} type="button" className="btn-ghost" onClick={() => deleteRef.current?.close()}>Cancel</button>
           <button type="button" onClick={confirmDelete}>Delete</button>
         </div>
       </dialog>
 
-      <dialog ref={bulkRef} className="modal" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
+      <dialog ref={bulkRef} aria-labelledby="bulk-title" className="modal" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
         <form onSubmit={addBulk}>
-          <h2>Bulk import</h2>
+          <h2 id="bulk-title">Bulk import</h2>
           <p className="meta">One per line: roll, section, email, name (email may be left empty)</p>
-          <textarea rows={6} value={bulkText} onChange={(e) => setBulkText(e.target.value)} placeholder={'21,A1,jane@example.com,Jane Doe\n22,B2,,John Smith'} />
+          <textarea ref={bulkTextRef} rows={6} value={bulkText} onChange={(e) => setBulkText(e.target.value)} placeholder={'21,A1,jane@example.com,Jane Doe\n22,B2,,John Smith'} />
           {error && <p className="error">{error}</p>}
           <div className="modal-actions">
             <button type="button" className="btn-ghost" onClick={() => bulkRef.current?.close()}>Cancel</button>
@@ -137,6 +144,7 @@ export default function StudentsPage() {
 
       <div className="card">
       <h2>Roster ({section})</h2>
+            <p className="meta">Showing {shown.length} of {students.length}</p>
       <div className="table-wrap">
         <table>
           <thead>
@@ -149,7 +157,7 @@ export default function StudentsPage() {
                 <td>{s.email || '—'}</td>
                 <td>{s.name}</td>
                 <td className="actions"><button className="btn-ghost" onClick={() => openForm(s)}>Edit</button>
-                  <button className="btn-ghost" onClick={() => { setError(''); setToDelete(s); deleteRef.current?.showModal(); }}>Delete</button></td>
+                  <button className="btn-ghost" onClick={() => { setError(''); setToDelete(s); deleteRef.current?.showModal();deleteCancelRef.current?.focus(); }}>Delete</button></td>
               </tr>
             ))}
           </tbody>

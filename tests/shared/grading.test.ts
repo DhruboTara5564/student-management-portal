@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attendanceMarks, gradeSubmission, type Question } from 'portal-shared';
+import { attendanceMarks, gradeSubmission, gradingChanged, type Question, type ShortQuestion } from 'portal-shared';
 
 const questions: Question[] = [
   { type: 'single', question: 'Q1', options: ['A', 'B'], answer: 0, marks: 2 },
@@ -7,6 +7,23 @@ const questions: Question[] = [
 ];
 
 describe('gradeSubmission', () => {
+  const short: ShortQuestion = { type: 'short', question: 'Engine?', accepted: [' Docker ', 'Docker Engine'], marks: 2 };
+
+  it('matches either short answer ignoring case and outer spaces only', () => {
+    for (const input of [' DOCKER ', 'docker engine']) {
+      expect(gradeSubmission([short], [input])).toEqual({ score: 2, maxScore: 2 });
+    }
+    for (const input of ['', ' ', 'Docker  Engine', 0, null, [0], undefined]) {
+      expect(gradeSubmission([short], [input])).toEqual({ score: 0, maxScore: 2 });
+    }
+  });
+
+  it('only regrades when the normalized answer set or marks change', () => {
+    expect(gradingChanged([short], [{ ...short, accepted: ['docker engine', 'docker', 'Docker'] }])).toBe(false);
+    expect(gradingChanged([short], [{ ...short, accepted: ['docker'] }])).toBe(true);
+    expect(gradingChanged([short], [{ ...short, marks: 3 }])).toBe(true);
+  });
+
   it('awards full marks when every answer is right', () => {
     expect(gradeSubmission(questions, [0, 2])).toEqual({ score: 5, maxScore: 5 });
   });
@@ -49,6 +66,30 @@ describe('gradeSubmission', () => {
       maxScore: 1.5,
     });
     expect(gradeSubmission([], [0])).toEqual({ score: 0, maxScore: 0 });
+  });
+});
+
+describe('multiple-answer grading', () => {
+  const multiple: Question[] = [
+    { type: 'multiple', question: 'Choose both', options: ['A', 'B', 'C'], answers: [0, 2], marks: 4 },
+  ];
+
+  it('awards full marks for an exact set regardless of order or duplicates', () => {
+    expect(gradeSubmission(multiple, [[2, 0]])).toEqual({ score: 4, maxScore: 4 });
+    expect(gradeSubmission(multiple, [[0, 2, 0]])).toEqual({ score: 4, maxScore: 4 });
+  });
+
+  it('awards no marks for missing an answer, one extra, or none selected', () => {
+    expect(gradeSubmission(multiple, [[0]])).toEqual({ score: 0, maxScore: 4 });
+    expect(gradeSubmission(multiple, [[0, 1, 2]])).toEqual({ score: 0, maxScore: 4 });
+    expect(gradeSubmission(multiple, [null])).toEqual({ score: 0, maxScore: 4 });
+    expect(gradeSubmission(multiple, [[]])).toEqual({ score: 0, maxScore: 4 });
+  });
+
+  it('awards no marks for wrong submitted shapes', () => {
+    expect(gradeSubmission(multiple, [0])).toEqual({ score: 0, maxScore: 4 });
+    expect(gradeSubmission(multiple, [['0', 2]])).toEqual({ score: 0, maxScore: 4 });
+    expect(gradeSubmission(multiple, [[0.5, 2]])).toEqual({ score: 0, maxScore: 4 });
   });
 });
 

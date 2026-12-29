@@ -1,4 +1,5 @@
 import Joi from 'joi';
+import { SHORT_ANSWER_LIMIT } from 'portal-shared';
 
 export const bodySchema = Joi.object({
   title: Joi.string().required().messages({
@@ -8,10 +9,24 @@ export const bodySchema = Joi.object({
   }),
   questions: Joi.array().min(1).required().items(
     Joi.object({
-      type: Joi.string().valid('single').messages({
-        'string.base': '"type" must be "single"',
-        'string.empty': '"type" must be "single"',
-        'any.only': '"type" must be "single"',
+      type: Joi.string().valid('single', 'multiple', 'short').default('single').messages({
+        'any.only': '"type" must be "single", "multiple" or "short"',
+      }),
+      accepted: Joi.when('type', {
+        is: 'short',
+        then: Joi.array().min(1).items(
+          Joi.string().max(SHORT_ANSWER_LIMIT).pattern(/\S/).messages({
+            'string.base': 'Each accepted answer must be text',
+            'string.empty': 'Accepted answers cannot be blank',
+            'string.pattern.base': 'Accepted answers cannot be blank',
+            'string.max': 'Each accepted answer must be {#limit} characters or fewer',
+          }),
+        ).required().messages({
+          'any.required': 'Provide at least one accepted answer',
+          'array.base': 'Accepted answers must be an array of strings',
+          'array.min': 'Provide at least one accepted answer',
+        }),
+        otherwise: Joi.forbidden(),
       }),
       // non-empty once trimmed; pattern (not .trim()) so the stored text stays as sent
       question: Joi.string().pattern(/\S/).required().messages({
@@ -20,25 +35,54 @@ export const bodySchema = Joi.object({
         'string.empty': '"question" must be a non-empty string',
         'string.pattern.base': '"question" must be a non-empty string',
       }),
-      options: Joi.array().min(2).required().items(Joi.string().allow('')).messages({
-        'any.required': '"options" must be an array of at least 2 strings',
-        'array.base': '"options" must be an array of at least 2 strings',
-        'array.min': '"options" must be an array of at least 2 strings',
-        'string.base': '"options" must be an array of at least 2 strings',
+      options: Joi.when('type', {
+        is: 'short',
+        then: Joi.forbidden(),
+        otherwise: Joi.array().min(2).required().items(Joi.string().allow('')).messages({
+          'any.required': '"options" must be an array of at least 2 strings',
+          'array.base': '"options" must be an array of at least 2 strings',
+          'array.min': '"options" must be an array of at least 2 strings',
+          'string.base': '"options" must be an array of at least 2 strings',
+        }),
       }),
-      // a valid index into this question's own options
-      answer: Joi.number().integer().min(0).less(Joi.ref('options.length')).required().messages({
-        'any.required': '"answer" must be a valid option index',
-        'number.base': '"answer" must be a valid option index',
-        'number.integer': '"answer" must be a valid option index',
-        'number.min': '"answer" must be a valid option index',
-        'number.less': '"answer" must be a valid option index',
+      answer: Joi.when('type', {
+        is: 'single',
+        then: Joi.number().integer().min(0).less(Joi.ref('options.length')).required().messages({
+          'any.required': '"answer" must be a valid option index',
+          'number.base': '"answer" must be a valid option index',
+          'number.integer': '"answer" must be a valid option index',
+          'number.min': '"answer" must be a valid option index',
+          'number.less': '"answer" must be a valid option index',
+        }),
+        otherwise: Joi.forbidden(),
+      }),
+      answers: Joi.when('type', {
+        is: 'multiple',
+        then: Joi.array().min(1).unique().items(
+          Joi.number().integer().min(0).messages({
+            'number.base': '"answers" must contain unique valid option indexes',
+            'number.integer': '"answers" must contain unique valid option indexes',
+            'number.min': '"answers" must contain unique valid option indexes',
+          }),
+        ).required().messages({
+          'any.required': '"answers" must contain at least one valid option index',
+          'array.base': '"answers" must contain at least one valid option index',
+          'array.min': '"answers" must contain at least one valid option index',
+          'array.unique': '"answers" must contain unique option indexes',
+        }),
+        otherwise: Joi.forbidden(),
       }),
       marks: Joi.number().greater(0).required().messages({
         'any.required': '"marks" must be a positive number',
         'number.base': '"marks" must be a positive number',
         'number.greater': '"marks" must be a positive number',
       }),
+    }).custom((question, helpers) => {
+      if (question.type === 'multiple' && question.answers.some((answer: number) => answer >= question.options.length)) {
+        return helpers.message({ custom: '"answers" must contain unique valid option indexes' });
+      }
+
+      return question;
     }).unknown(true),
   ).messages({
     'any.required': 'questions must be a non-empty array',

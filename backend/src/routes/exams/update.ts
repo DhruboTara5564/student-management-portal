@@ -3,6 +3,7 @@ import { Router } from 'express';
 import {
   createReply,
   gradeSubmission,
+  gradingChanged,
   normalizeQuestions,
   parseQuestions,
   type ExamRow,
@@ -16,6 +17,16 @@ import { notOpenYet } from '../../util/exam-timer';
 import { toId } from '../../util/id';
 import { updateBodySchema } from './schema';
 
+// Preserve type and any extra fields when comparing the locked structure.
+function lockedFields(q: Question) {
+  const base = { ...q, question: '', marks: 0 };
+  switch (q.type) {
+    case 'short': return { ...base, accepted: [] };
+    case 'single': return { ...base, options: [], answer: 0 };
+    case 'multiple': return { ...base, options: [], answers: [] };
+  }
+}
+
 // After start, wording, answers and marks may change (submissions are regraded).
 // Question count, option count, times and extra fields stay locked.
 export function lockedEditError(exam: Pick<ExamRow, 'questions' | 'starts_at' | 'ends_at'>, next: ExamUpdateInput): string | null {
@@ -26,21 +37,17 @@ export function lockedEditError(exam: Pick<ExamRow, 'questions' | 'starts_at' | 
 
   for (const [i, old] of previous.entries()) {
     const updated = next.questions[i];
-    if (old.options.length !== updated.options.length) return 'Cannot change the number of options after the exam has started';
 
-    // Blank the editable fields; every other field (including extras) stays locked.
-    const oldLocked = { ...old, question: '', options: [], answer: 0, marks: 0 };
-    const newLocked = { ...updated, question: '', options: [], answer: 0, marks: 0 };
-    if (!isDeepStrictEqual(oldLocked, newLocked)) return 'Cannot change other question fields after the exam has started';
+    if (old.type !== 'short' && updated.type !== 'short' && old.options.length !== updated.options.length) {
+      return 'Cannot change the number of options after the exam has started';
+    }
+
+    if (!isDeepStrictEqual(lockedFields(old), lockedFields(updated))) return 'Cannot change other question fields after the exam has started';
   }
 
   return null;
 }
 
-export function gradingChanged(previous: Question[], next: Question[]): boolean {
-  return previous.length !== next.length
-    || previous.some((old, i) => old.answer !== next[i].answer || old.marks !== next[i].marks);
-}
 
 const router = Router();
 

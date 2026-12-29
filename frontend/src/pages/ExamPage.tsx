@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
-import type { ExamPublic, SubmitExamResult } from 'portal-shared';
+import { SHORT_ANSWER_LIMIT, type ExamPublic, type PublicQuestion, type SubmittedAnswer, type SubmitExamResult } from 'portal-shared';
 import { api } from '../api';
 import { fmtDuration } from '../components/SessionStats';
 import { fmtDateTime } from './ExamsPage';
@@ -10,24 +10,47 @@ import { fmtDateTime } from './ExamsPage';
 // so a refresh or a failed request doesn't lose them.
 const storageKey = (token: string, roll: string) => `exam-answers:${token}:${roll}`;
 
-function loadAnswers(key: string, count: number): (number | null)[] {
+function loadAnswers(key: string, questions: PublicQuestion[]): SubmittedAnswer[] {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
 
-    if (Array.isArray(saved) && saved.length === count) return saved;
+    if (Array.isArray(saved) && saved.length === questions.length) {
+      return saved.map((value, index) => {
+        const question = questions[index];
+
+        if (question.type === 'short') {
+          return typeof value === 'string' && value.length <= SHORT_ANSWER_LIMIT ? value : null;
+        }
+
+        if (question.type === 'single') {
+          return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < question.options.length
+            ? value
+            : null;
+        }
+
+        if (Array.isArray(value) && value.every((item) => typeof item === 'number' && Number.isInteger(item) && item >= 0 && item < question.options.length)) {
+          return [...new Set(value)].sort((a, b) => a - b);
+        }
+
+        return null;
+      });
+    }
   } catch {
     // corrupt entry: start fresh
   }
 
-  return new Array(count).fill(null);
+  return new Array(questions.length).fill(null);
 }
+
+// Keeps plain text on one line beside the number or radio button.
+const inline = { p: 'span' } as const;
 
 export default function ExamPage() {
   const { token } = useParams<{ token: string }>();
   const [exam, setExam] = useState<ExamPublic | null>(null);
   const [roll, setRoll] = useState('');
   const [started, setStarted] = useState(false);
-  const [answers, setAnswers] = useState<(number | null)[]>([]);
+  const [answers, setAnswers] = useState<SubmittedAnswer[]>([]);
   const [result, setResult] = useState<SubmitExamResult | null>(null);
   const [error, setError] = useState('');
   // Local Date.now() values. The deadline comes from the server's remaining_seconds, so a wrong student clock doesn't matter.
@@ -39,6 +62,7 @@ export default function ExamPage() {
   answersRef.current = answers;
   // Set once a submit is sent, so the timer and the button can't both submit (or retry every second).
   const submittingRef = useRef(false);
+  const confirmRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     api.getExamPublic(token!).then(setExam).catch((err) => setError((err as Error).message));
@@ -55,10 +79,27 @@ export default function ExamPage() {
     return () => clearInterval(id);
   }, [started, result]);
 
+  useEffect(() => {
+    if (!started || result) return;
+
+    const warnBeforeLeaving = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      // Some older browsers only show the warning when returnValue is set.
+      e.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [started, result]);
+
   const timeUp = deadline !== null && now >= deadline;
+  const lowTime = deadline !== null && !timeUp && deadline - now <= 60 * 1000;
 
   useEffect(() => {
-    if (timeUp) submit();
+    if (!timeUp) return;
+
+    confirmRef.current?.close();
+    submit();
   }, [timeUp]);
 
   async function start(e: FormEvent) {
@@ -77,7 +118,7 @@ export default function ExamPage() {
       setStartedAt(t);
       setNow(t);
       setDeadline(remaining_seconds === null ? null : t + remaining_seconds * 1000);
-      setAnswers(loadAnswers(storageKey(token!, roll), openExam.questions.length));
+      setAnswers(loadAnswers(storageKey(token!, roll), openExam.questions));
       setStarted(true);
     } catch (err) {
       setError((err as Error).message);
@@ -127,31 +168,83 @@ export default function ExamPage() {
     );
   }
 
+  const unanswered = answers.filter((a) =>
+    a === null || (Array.isArray(a) && !a.length) || (typeof a === 'string' && !a.trim()),
+  ).length;
+
   const form = (
     <div className="exam-form">
       <h1>{exam.title}</h1>
-      <div className="exam-timer stat" role="timer" aria-live="off">
+      <div className={`exam-timer stat${lowTime ? ' exam-timer--low' : ''}`} role="timer" aria-live="off">
         <span className="stat-value">{fmtDuration(deadline !== null ? deadline - now : now - startedAt)}</span>
         <span className="stat-label">{deadline !== null ? (timeUp ? 'Time is up, submitting...' : 'Time left') : 'Elapsed'}</span>
       </div>
+      <span className="sr-only" role="status" aria-live="assertive">
+        {lowTime ? 'Low time: 60 seconds remaining.' : ''}
+      </span>
       {exam.questions.map((q, qi) => (
         <div key={qi} className="question">
-          <p>{qi + 1}. {q.question} ({q.marks} marks)</p>
-          {q.options.map((opt, oi) => (
-            <label key={oi} className="option">
+          <div className="question-title">
+            {qi + 1}. <Markdown components={inline}>{q.question}</Markdown> ({q.marks} marks)
+          </div>
+          {q.type === 'multiple' && <p>Select all that apply</p>}
+          {q.type === 'short' ? (
+            <label className="exam-short-answer">
+              Your answer
               <input
-                type="radio"
-                name={`q${qi}`}
-                checked={answers[qi] === oi}
+                type="text"
+                aria-label={`Question ${qi + 1} short answer`}
+                maxLength={SHORT_ANSWER_LIMIT}
+                value={typeof answers[qi] === 'string' ? answers[qi] : ''}
                 disabled={timeUp}
-                onChange={() => setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
+                autoComplete="off"
+                onChange={(e) => {
+                  const text = e.target.value;
+                  setAnswers((previous) => previous.map((value, i) => i === qi ? text : value));
+                }}
               />
-              {opt}
+              <small>{typeof answers[qi] === 'string' ? answers[qi].length : 0} / {SHORT_ANSWER_LIMIT}</small>
+            </label>
+          ) : q.options.map((opt, oi) => (
+            <label key={oi} className="option">
+              {q.type === 'single' ? (
+                <input
+                  type="radio"
+                  name={`q${qi}`}
+                  checked={answers[qi] === oi}
+                  disabled={timeUp}
+                  onChange={() => setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
+                />
+              ) : (
+                <input
+                  type="checkbox"
+                  checked={Array.isArray(answers[qi]) && answers[qi].includes(oi)}
+                  disabled={timeUp}
+                  onChange={() => setAnswers((a) => a.map((v, i) => {
+                    if (i !== qi) return v;
+
+                    const selected = Array.isArray(v) ? v : [];
+                    const next = selected.includes(oi)
+                      ? selected.filter((answer) => answer !== oi)
+                      : [...selected, oi].sort((left, right) => left - right);
+                    return next.length === 0 ? null : next;
+                  }))}
+                />
+              )}
+              <div className="option-text">
+                <Markdown components={inline}>{opt}</Markdown>
+              </div>
             </label>
           ))}
         </div>
       ))}
-      <button onClick={submit} disabled={timeUp}>Submit Exam</button>
+      <button onClick={() => confirmRef.current?.showModal()} disabled={timeUp}>Submit Exam</button>
+      <dialog ref={confirmRef} className="modal" aria-labelledby="confirm-title">
+        <h2 id="confirm-title">Submit exam?</h2>
+        <p>Unanswered questions: {unanswered}</p>
+        <button onClick={() => confirmRef.current?.close()}>Cancel</button>
+        <button onClick={() => { confirmRef.current?.close(); submit(); }}>Yes, submit</button>
+      </dialog>
       {error && <p className="error">{error}</p>}
     </div>
   );
