@@ -20,19 +20,27 @@ describe('students auth', () => {
 });
 
 describe('GET /api/students', () => {
-  it('lists all students ordered by section then roll number', async () => {
+  it('lists all students ordered by section then numeric roll number', async () => {
     await insertStudent(t.db, '2', 'B1');
+    await insertStudent(t.db, '10', 'A1');
     await insertStudent(t.db, '3', 'A1');
     await insertStudent(t.db, '1', 'A1');
     const data = expectSuccess(await t.admin.get('/api/students'));
-    expect(data.map((s: { roll_number: string }) => s.roll_number)).toEqual(['1', '3', '2']);
+    expect(data.map((s: { roll_number: string }) => s.roll_number)).toEqual(['1', '3', '10', '2']);
   });
 
-  it('filters by section and returns an empty list for an unknown one', async () => {
-    await insertStudent(t.db, '1', 'A1');
-    await insertStudent(t.db, '2', 'B1');
-    expect(expectSuccess(await t.admin.get('/api/students?section=B1'))).toHaveLength(1);
-    expect(expectSuccess(await t.admin.get('/api/students?section=Z9'))).toEqual([]);
+  it('filters by section and sorts roll numbers numerically', async () => {
+    await insertStudent(t.db, '10', 'A1');
+    await insertStudent(t.db, '2', 'A1');
+    await insertStudent(t.db, '3', 'B1');
+
+    const data = expectSuccess(await t.admin.get('/api/students?section=A1'));
+
+    expect(data.map((s: { roll_number: string }) => s.roll_number)).toEqual(['2', '10']);
+  });
+
+  it('returns 400 for an unknown section', async () => {
+    expectFailure(await t.admin.get('/api/students?section=Z9'), 400, 'Invalid section');
   });
 });
 
