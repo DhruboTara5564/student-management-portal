@@ -12,10 +12,13 @@ async function main(): Promise<void> {
   const db = await createDb(dbPath);
   const app = createApp(db);
   const port = process.env.PORT || 4000;
-  const server = app.listen(Number(port),'127.0.0.1',() => console.log(`API listening on ${port}`));
+
+  const server = app.listen(Number(port), '127.0.0.1', () => console.log(`API listening on ${port}`));
+
   process.once('SIGINT', () => void shutdown(server, db));
   process.once('SIGTERM', () => void shutdown(server, db));
 }
+
 main().catch((err) => {
   console.error(err);
   process.exit(1);
