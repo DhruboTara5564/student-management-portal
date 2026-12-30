@@ -20,14 +20,19 @@ export default function SessionsPage() {
   const [expiresAt, setExpiresAt] = useState('');
   const [active, setActive] = useState<SessionListItem | null>(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const [filterSection, setFilterSection] = useState<Section | ''>('');
   const [filterName, setFilterName] = useState('');
 
-  function load() {
-    api.getSessions().then((list) => {
-      setSessions(list);
-      setActive(list.find((s) => s.status === 'active') || null);
-    }).catch((err: Error) => setError(err.message));
+    function load() {
+    api.getSessions()
+      .then((list) => {
+        setSessions(list);
+        setActive(list.find((s) => s.status === 'active') || null);
+        setError('');
+      })
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setLoading(false));
   }
 
   useEffect(() => {
@@ -108,6 +113,7 @@ export default function SessionsPage() {
         <input type="search" value={filterName} onChange={(e) => setFilterName(e.target.value)} placeholder="Filter by title" aria-label="Filter by title" />
       </div>
       <ul className="list">
+        {loading && <p>Loading...</p>}
         {visible.map((s) => (
           <li key={s.id}>
             <strong>{s.name ? `${s.name} · ${s.section}` : s.section}</strong>
@@ -117,6 +123,9 @@ export default function SessionsPage() {
           </li>
         ))}
       </ul>
+      {!loading && !error && visible.length === 0 && (
+  <p>No session history yet.</p>
+)}
       </div>
     </div>
   );

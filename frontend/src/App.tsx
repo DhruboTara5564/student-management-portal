@@ -23,6 +23,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import StudentAssignmentsPage from "./pages/StudentAssignmentsPage";
 import StudentAssignmentDetailPage from "./pages/StudentAssignmentDetailPage";
 import PageTitle from "./components/PageTitle";
+
 function ProtectedRoute({
   role,
   children,
@@ -69,6 +70,11 @@ export default function App() {
     <BrowserRouter>
       <ErrorBoundary>
         <PageTitle />
+
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+
         <Routes>
           <Route
             path="/attendance"
@@ -78,6 +84,7 @@ export default function App() {
               </StudentRoute>
             }
           />
+
           <Route
             path="/my-attendance"
             element={
@@ -86,6 +93,7 @@ export default function App() {
               </StudentRoute>
             }
           />
+
           <Route
             path="/onboarding"
             element={
@@ -104,6 +112,7 @@ export default function App() {
               )
             }
           />
+
           <Route
             path="/me/assignments"
             element={
@@ -113,6 +122,7 @@ export default function App() {
               </>
             }
           />
+
           <Route
             path="/me/assignments/:id"
             element={
@@ -122,6 +132,7 @@ export default function App() {
               </>
             }
           />
+
           <Route path="/exam/:token" element={<ExamPage />} />
 
           <Route
@@ -153,6 +164,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/sessions"
             element={
@@ -162,6 +174,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/students"
             element={
@@ -171,6 +184,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/semesters"
             element={
@@ -180,6 +194,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/exams"
             element={
@@ -189,6 +204,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/exams/:id/submissions"
             element={
@@ -198,6 +214,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/assignments"
             element={
@@ -207,6 +224,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/checkpoints"
             element={
@@ -216,6 +234,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/content"
             element={
@@ -225,6 +244,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
           <Route
             path="/exams/:id/analysis"
             element={
@@ -241,3 +261,4 @@ export default function App() {
     </BrowserRouter>
   );
 }
+
