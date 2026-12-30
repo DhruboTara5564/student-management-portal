@@ -328,6 +328,16 @@ Question validation (`convert: false`, strict types):
   - `401` `Not authenticated`
   - `404` `Exam not found`
 
+### GET /api/exams/:id/missing
+
+- **Auth:** Admin
+- **Query:** `section` (required): `A1`, `A2`, `B1`, `B2`, `C1` or `C2`
+- **Response (`200`):** Array of `{ roll_number, name }` for students in the section with no submission, sorted numerically by roll number.
+- **Errors:**
+  - `400` `Invalid section`
+  - `401` `Not authenticated`
+  - `404` `Exam not found`
+
 ### GET /api/exams/:id/export
 
 - **Auth:** Admin

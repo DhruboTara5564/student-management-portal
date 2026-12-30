@@ -39,6 +39,7 @@ import getExamDetail from './routes/exams/detail';
 import listExams from './routes/exams/list';
 import examSubmissions from './routes/exams/submissions';
 import exportSubmissions from './routes/exams/export';
+import examMissing from './routes/exams/missing';
 import examAnalysis from './routes/exams/analysis';
 import getPublicExam from './routes/exams/get-public';
 import startExam from './routes/exams/start';
@@ -177,6 +178,7 @@ export function createApp(db: DataSource): Express {
   app.use('/api', listExams);
   app.use('/api', examSubmissions);
   app.use('/api', exportSubmissions);
+  app.use('/api', examMissing);
   app.use('/api', examAnalysis);
   app.use('/api', getPublicExam);
   app.use('/api', startExam);
