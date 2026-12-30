@@ -155,6 +155,7 @@ const apiCases = [
   { name: 'updateExam', call: () => api.updateExam(1, {} as never), url: '/api/exams/1', method: 'PUT', body: {} },
   { name: 'getExams', call: () => api.getExams(), url: '/api/exams', method: 'GET' },
   { name: 'getExamSubmissions', call: () => api.getExamSubmissions(1), url: '/api/exams/1/submissions', method: 'GET' },
+  { name: 'getExamMissing', call: () => api.getExamMissing(1, 'A1'), url: '/api/exams/1/missing?section=A1', method: 'GET' },
   { name: 'getExamAnalysis', call: () => api.getExamAnalysis(1), url: '/api/exams/1/analysis', method: 'GET' },
   { name: 'getDashboard', call: () => api.getDashboard(), url: '/api/dashboard', method: 'GET' },
   { name: 'getLabs', call: () => api.getLabs(), url: '/api/labs', method: 'GET' },

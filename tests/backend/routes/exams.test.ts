@@ -79,6 +79,7 @@ describe('exams auth', () => {
       request(t.app).get('/api/exams'),
       request(t.app).get(`/api/exams/${exam.id}/submissions`),
       request(t.app).get(`/api/exams/${exam.id}/export`),
+      request(t.app).get(`/api/exams/${exam.id}/missing?section=A1`),
       request(t.app).get(`/api/exams/${exam.id}/analysis`),
     ];
     for (const res of await Promise.all(calls)) expectFailure(res, 401, 'Not authenticated');
@@ -231,6 +232,31 @@ describe('GET /api/exams semester filter', () => {
     expectFailure(await t.admin.get('/api/exams?semester_id=abc'), 400);
     expectFailure(await t.admin.get('/api/exams?semester_id=0'), 400);
     expectFailure(await t.admin.get('/api/exams?semester_id=-1'), 400);
+  });
+});
+
+describe('GET /api/exams/:id/missing', () => {
+  it('lists only the students of each section who have not submitted', async () => {
+    for (const [roll, section] of [['10', 'A1'], ['2', 'A1'], ['3', 'A1'], ['20', 'B1'], ['21', 'B1']] as const) {
+      await insertStudent(t.db, roll, section);
+    }
+    const exam = await createExam();
+    await submit(exam.share_token, { roll_number: '3', answers: [1, 1] });
+    await submit(exam.share_token, { roll_number: '20', answers: [1, 1] });
+    const rolls = async (section: string) =>
+      expectSuccess(await t.admin.get(`/api/exams/${exam.id}/missing?section=${section}`))
+        .map((r: { roll_number: string }) => r.roll_number);
+
+    expect(await rolls('A1')).toEqual(['2', '10']);
+    expect(await rolls('B1')).toEqual(['21']);
+    expect(await rolls('C1')).toEqual([]);
+  });
+
+  it('rejects a missing or unknown section and an unknown exam', async () => {
+    const exam = await createExam();
+    expectFailure(await t.admin.get(`/api/exams/${exam.id}/missing`), 400, 'Invalid section');
+    expectFailure(await t.admin.get(`/api/exams/${exam.id}/missing?section=Z9`), 400, 'Invalid section');
+    expectFailure(await t.admin.get('/api/exams/abc/missing?section=A1'), 404, 'Exam not found');
   });
 });
 

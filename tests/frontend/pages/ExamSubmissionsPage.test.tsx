@@ -1,6 +1,6 @@
 
 import { screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ExamSubmissionsPage from '../../../frontend/src/pages/ExamSubmissionsPage';
 import { mockedApi, renderWithRouter } from '../helpers';
 import { makeExamSubmissionRow } from '../fixtures';
@@ -8,6 +8,10 @@ import { makeExamSubmissionRow } from '../fixtures';
 vi.mock('../../../frontend/src/api');
 
 describe('ExamSubmissionsPage', () => {
+  beforeEach(() => {
+    mockedApi.getExamMissing.mockResolvedValue([]);
+  });
+
   afterEach(() => {
     vi.clearAllMocks();
   });
@@ -145,5 +149,32 @@ describe('ExamSubmissionsPage', () => {
 
     expect(screen.getByRole('link', { name: 'Back to exams' }))
       .toHaveAttribute('href', '/exams');
+  });
+
+  it('lists students who have not submitted and reloads when the section changes', async () => {
+    mockedApi.getExamSubmissions.mockResolvedValue([]);
+    mockedApi.getExamMissing.mockImplementation(async (_id, section) =>
+      section === 'A1' ? [{ roll_number: '101', name: 'Ayesha' }] : [{ roll_number: '201', name: 'Rahim' }]);
+
+    const { user } = renderPage();
+
+    expect(await screen.findByText('Ayesha')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('combobox', { name: 'Section' }));
+    await user.click(screen.getByRole('option', { name: 'B1' }));
+
+    expect(await screen.findByText('Rahim')).toBeInTheDocument();
+    expect(screen.queryByText('Ayesha')).not.toBeInTheDocument();
+    expect(mockedApi.getExamMissing).toHaveBeenLastCalledWith(5, 'B1');
+  });
+
+  it('shows an error when the missing list fails to load', async () => {
+    mockedApi.getExamSubmissions.mockResolvedValue([]);
+    mockedApi.getExamMissing.mockRejectedValue(new Error('Failed to load missing students'));
+
+    renderPage();
+
+    expect(await screen.findByText('Failed to load missing students')).toBeInTheDocument();
+    expect(screen.queryByText('No students are missing a submission.')).not.toBeInTheDocument();
   });
 });
