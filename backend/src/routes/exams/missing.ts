@@ -1,17 +1,24 @@
+import Joi from 'joi';
 import { Router } from 'express';
-import { createReply, SECTIONS, type ExamMissingRow, type Section } from 'portal-shared';
+import { createReply, SECTIONS, type ExamMissingRow } from 'portal-shared';
 import { requireAdmin } from '../../middleware/auth';
 import { ExamEntity, ExamSubmissionEntity, StudentEntity } from '../../schemas';
 import { toId } from '../../util/id';
+
+const querySchema = Joi.object({
+  section: Joi.string().valid(...SECTIONS).required(),
+}).unknown(true);
 
 const router = Router();
 
 // Students of one section who have no submission for this exam.
 router.get('/exams/:id/missing', requireAdmin, async (req, res) => {
   const { db } = req.app.locals;
-  const { section } = req.query;
+  const { error } = querySchema.validate(req.query);
 
-  if (!SECTIONS.includes(section as Section)) return createReply(res, 400, { error: 'Invalid section' });
+  if (error) return createReply(res, 400, { error: 'Invalid section' });
+
+  const { section } = req.query;
 
   const exam = await db.getRepository(ExamEntity).findOneBy({ id: toId(req.params.id) });
 
