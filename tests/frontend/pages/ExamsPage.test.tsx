@@ -1,8 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach,afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import type { ExamListItem } from "portal-shared";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 vi.mock("../../../frontend/src/api");
 
@@ -372,6 +376,48 @@ describe("ExamsPage", () => {
     expect(alert).toHaveTextContent("Each question must have positive marks");
     expect(titleInput).toHaveValue("Invalid Marks Exam");
     expect(questionInput).toHaveValue("What is 1 + 1?");
+  });
+
+
+  it("shows the correct status for exams", async () => {
+    const now = Date.parse("2026-12-26T10:00:00.000Z");
+    vi.spyOn(Date, "now").mockReturnValue(now);
+
+    mockedApi.getExams.mockResolvedValueOnce([
+      makeExamListItem({
+        id: 1,
+        title: "Upcoming Exam",
+        starts_at: "2026-12-26T11:00:00.000Z",
+        ends_at: "2026-12-26T12:00:00.000Z",
+      }),
+      makeExamListItem({
+        id: 2,
+        title: "Open Exam",
+        starts_at: "2026-12-26T09:00:00.000Z",
+        ends_at: "2026-12-26T11:00:00.000Z",
+      }),
+      makeExamListItem({
+        id: 3,
+        title: "Closed Exam",
+        starts_at: "2026-12-26T08:00:00.000Z",
+        ends_at: "2026-12-26T09:00:00.000Z",
+      }),
+      makeExamListItem({
+        id: 4,
+        title: "Legacy Exam",
+        starts_at: null,
+        ends_at: null,
+      }),
+    ]);
+
+    renderExamsPage();
+
+    const items = await screen.findAllByRole("listitem");
+
+    expect(within(items[0]).getByText("Upcoming")).toBeInTheDocument();
+    expect(within(items[1]).getByText("Open")).toBeInTheDocument();
+    expect(within(items[2]).getByText("Closed")).toBeInTheDocument();
+    expect(within(items[3]).getByText("Open")).toBeInTheDocument();
   });
 });
 
