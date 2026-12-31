@@ -42,8 +42,9 @@ Authentication uses an `express-session` cookie backed by SQLite (`HttpOnly`, `S
 ### GET /api/health
 
 - **Auth:** Public
-- **Response (`200`):** `{ "ok": true }`
-- **Errors:** Common errors only.
+- **Response (`200`):** `{ "ok": true }` (the database answered a test query)
+- **Errors:**
+  - `503` `Database unavailable`
 
 ---
 
