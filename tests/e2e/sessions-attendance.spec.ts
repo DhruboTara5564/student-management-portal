@@ -82,6 +82,39 @@ test('starting a second session while one is active is rejected', async ({ page,
   await expect(page.getByRole('button', { name: 'Start' })).toHaveCount(0);
 });
 
+test('the last roll number is remembered on the device', async ({ request, browser, baseURL }) => {
+  await startSession(request, 'B1');
+  const student = await studentPage(browser, baseURL, '2001');
+
+  try {
+    await student.goto('/attendance');
+    await student.getByRole('button', { name: 'Mark present' }).click();
+    await expect(student.getByText('Attendance marked for roll 2001')).toBeVisible();
+    await student.reload();
+    await expect(student.getByText('Last roll number used on this device: 2001')).toBeVisible();
+  } finally {
+    await student.context().close();
+  }
+});
+
+test('a failed load shows an error and Retry loads the page', async ({ request, browser, baseURL }) => {
+  await startSession(request, 'B1');
+  const student = await studentPage(browser, baseURL, '2001');
+
+  try {
+    await student.route('**/api/attendance/status', (route) => route.abort());
+    await student.goto('/attendance');
+    await expect(student.getByRole('alert')).toContainText('Unable to connect to the server');
+
+    await student.unroute('**/api/attendance/status');
+    await student.getByRole('button', { name: 'Retry' }).click();
+    await expect(student.getByRole('button', { name: 'Mark present' })).toBeVisible();
+    await expect(student.getByRole('alert')).toHaveCount(0);
+  } finally {
+    await student.context().close();
+  }
+});
+
 test('marking attendance twice is harmless', async ({ request, browser, baseURL }) => {
   await startSession(request, 'B1');
   const student = await studentPage(browser, baseURL, '2001');
