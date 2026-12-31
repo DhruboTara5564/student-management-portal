@@ -4,8 +4,7 @@ import { gradingChanged,getExamStatus, type Exam, type ExamListItem, type Questi
 import { api } from '../api';
 import ExamQuestionEditor, { emptyQuestion } from '../components/ExamQuestionEditor';
 import CopyLinkButton from '../components/CopyLinkButton';
-
-export const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+import { fmtDateTime } from '../dateTime';
 
 // datetime-local values have no offset; new Date() reads them as the browser's local time.
 

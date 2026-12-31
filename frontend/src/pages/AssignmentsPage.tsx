@@ -3,7 +3,7 @@ import Markdown from 'react-markdown';
 import type { Assignment, AssignmentUpdateInput, SubmissionType } from 'portal-shared';
 import { api } from '../api';
 import Select from '../components/Select';
-import { fmtDateTime } from './ExamsPage';
+import { fmtDateTime } from '../dateTime';
 
 const SUBMISSION_TYPE_OPTIONS: { value: SubmissionType; label: string }[] = [
   { value: 'link', label: 'Link' },

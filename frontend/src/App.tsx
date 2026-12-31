@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState, type ReactNode } from "react";
+import React, { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import type { MeResponse, Role } from "portal-shared";
 import { api } from "./api";
@@ -8,21 +8,22 @@ import ExamPage from "./pages/ExamPage";
 import LoginPage from "./pages/LoginPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import MyAttendancePage from "./pages/MyAttendancePage";
-import DashboardPage from "./pages/DashboardPage";
-import SessionsPage from "./pages/SessionsPage";
-import StudentsPage from "./pages/StudentsPage";
-import SemestersPage from "./pages/SemestersPage";
-import ExamsPage from "./pages/ExamsPage";
-import ExamSubmissionsPage from "./pages/ExamSubmissionsPage";
-import AssignmentsPage from "./pages/AssignmentsPage";
-import CheckpointsPage from "./pages/CheckpointsPage";
-import CourseContentPage from "./pages/CourseContentPage";
-import ExamAnalysisPage from "./pages/ExamAnalysisPage";
 import Nav from "./components/Nav";
 import ErrorBoundary from "./components/ErrorBoundary";
 import StudentAssignmentsPage from "./pages/StudentAssignmentsPage";
 import StudentAssignmentDetailPage from "./pages/StudentAssignmentDetailPage";
 import PageTitle from "./components/PageTitle";
+
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const SessionsPage = lazy(() => import("./pages/SessionsPage"));
+const StudentsPage = lazy(() => import("./pages/StudentsPage"));
+const SemestersPage = lazy(() => import("./pages/SemestersPage"));
+const ExamsPage = lazy(() => import("./pages/ExamsPage"));
+const ExamSubmissionsPage = lazy(() => import("./pages/ExamSubmissionsPage"));
+const AssignmentsPage = lazy(() => import("./pages/AssignmentsPage"));
+const CheckpointsPage = lazy(() => import("./pages/CheckpointsPage"));
+const CourseContentPage = lazy(() => import("./pages/CourseContentPage"));
+const ExamAnalysisPage = lazy(() => import("./pages/ExamAnalysisPage"));
 
 function ProtectedRoute({
   role,
@@ -33,7 +34,14 @@ function ProtectedRoute({
 }) {
   if (role === undefined) return <p>Loading...</p>;
   if (role !== "admin") return <Navigate to="/login" replace />;
-  return <>{children}</>;
+  return (
+    <>
+      <Nav />
+      <Suspense fallback={<div className="page"><p role="status">Loading...</p></div>}>
+        {children}
+      </Suspense>
+    </>
+  );
 }
 
 function StudentRoute({
@@ -159,7 +167,6 @@ export default function App() {
             path="/dashboard"
             element={
               <ProtectedRoute role={role}>
-                <Nav />
                 <DashboardPage />
               </ProtectedRoute>
             }
@@ -169,7 +176,6 @@ export default function App() {
             path="/sessions"
             element={
               <ProtectedRoute role={role}>
-                <Nav />
                 <SessionsPage />
               </ProtectedRoute>
             }
@@ -179,7 +185,6 @@ export default function App() {
             path="/students"
             element={
               <ProtectedRoute role={role}>
-                <Nav />
                 <StudentsPage />
               </ProtectedRoute>
             }
@@ -189,7 +194,6 @@ export default function App() {
             path="/semesters"
             element={
               <ProtectedRoute role={role}>
-                <Nav />
                 <SemestersPage />
               </ProtectedRoute>
             }
@@ -199,7 +203,6 @@ export default function App() {
             path="/exams"
             element={
               <ProtectedRoute role={role}>
-                <Nav />
                 <ExamsPage />
               </ProtectedRoute>
             }
@@ -209,7 +212,6 @@ export default function App() {
             path="/exams/:id/submissions"
             element={
               <ProtectedRoute role={role}>
-                <Nav />
                 <ExamSubmissionsPage />
               </ProtectedRoute>
             }
@@ -219,7 +221,6 @@ export default function App() {
             path="/assignments"
             element={
               <ProtectedRoute role={role}>
-                <Nav />
                 <AssignmentsPage />
               </ProtectedRoute>
             }
@@ -229,7 +230,6 @@ export default function App() {
             path="/checkpoints"
             element={
               <ProtectedRoute role={role}>
-                <Nav />
                 <CheckpointsPage />
               </ProtectedRoute>
             }
@@ -239,7 +239,6 @@ export default function App() {
             path="/content"
             element={
               <ProtectedRoute role={role}>
-                <Nav />
                 <CourseContentPage />
               </ProtectedRoute>
             }
@@ -249,7 +248,6 @@ export default function App() {
             path="/exams/:id/analysis"
             element={
               <ProtectedRoute role={role}>
-                <Nav />
                 <ExamAnalysisPage />
               </ProtectedRoute>
             }
