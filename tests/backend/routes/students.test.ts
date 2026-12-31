@@ -171,6 +171,16 @@ describe('POST /api/students/bulk', () => {
     expectFailure(await t.admin.post('/api/students/bulk').send({}), 400);
   });
 
+  it('accepts 500 rows and rejects 501 without inserting any', async () => {
+    const students = Array.from({ length: 501 }, (_, i) => ({ roll_number: String(i), name: 'A', section: 'A1' }));
+
+    expectFailure(await t.admin.post('/api/students/bulk').send({ students }), 400, 'students must have at most 500 rows');
+    expect(await t.db.getRepository(StudentEntity).count()).toBe(0);
+
+    const res = await t.admin.post('/api/students/bulk').send({ students: students.slice(0, 500) });
+    expect(expectSuccess(res, 201)).toEqual({ inserted: 500, skipped: 0 });
+  });
+
   it('is all-or-nothing: one invalid row rejects the whole request', async () => {
     const res = await t.admin.post('/api/students/bulk').send({
       students: [

@@ -150,6 +150,14 @@ describe('response envelope on every failure', () => {
     expect(JSON.stringify(spy.mock.calls)).not.toContain('hunter2');
   });
 
+  it('a body over the size limit returns 413', async () => {
+    const res = await request(createApp(db))
+      .post('/api/attendance/mark')
+      .send({ padding: 'x'.repeat(101 * 1024) });
+
+    expectFailure(res, 413, 'Request is too large');
+  });
+
   it('unmatched /api routes return a JSON 404 envelope', async () => {
     const app = createApp(db);
     for (const res of [

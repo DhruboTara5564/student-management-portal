@@ -25,6 +25,7 @@ Authentication uses an `express-session` cookie backed by SQLite (`HttpOnly`, `S
 ### Common errors
 
 - Malformed JSON body: `400` `Invalid request`
+- Request body over 100 KB: `413` `Request is too large`
 - Unmatched `/api/*` path: `404` `Not found`
 - Unhandled server error: `500` `Internal server error`
 - Rate limit exceeded: `429` `Too many requests, please try again shortly`
@@ -168,10 +169,10 @@ Authentication uses an `express-session` cookie backed by SQLite (`HttpOnly`, `S
 ### POST /api/students/bulk
 
 - **Auth:** Admin
-- **Body:** `{ "students": Array<{ roll_number, name, section, email? }> }` (non-empty array; same item rules as `POST /api/students`). All-or-nothing validation; duplicate roll numbers are skipped with `INSERT OR IGNORE`.
+- **Body:** `{ "students": Array<{ roll_number, name, section, email? }> }` (1 to 500 rows; same item rules as `POST /api/students`). All-or-nothing validation; duplicate roll numbers are skipped with `INSERT OR IGNORE`.
 - **Response (`201`):** `{ "inserted": number, "skipped": number }`
 - **Errors:**
-  - `400` Validation error (`students must be a non-empty array`, or row validation message)
+  - `400` Validation error (`students must be a non-empty array`, `students must have at most 500 rows`, or row validation message)
   - `401` `Not authenticated`
 
 ### PUT /api/students/:id

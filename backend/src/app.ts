@@ -103,6 +103,11 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
     return;
   }
 
+  if (err.type === 'entity.too.large') {
+    createReply(res, 413, { error: 'Request is too large' });
+    return;
+  }
+
   console.error(err.stack);
   const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600
     ? err.status
