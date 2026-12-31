@@ -11,7 +11,8 @@ afterEach(() => {
 vi.mock("../../../frontend/src/api");
 
 import { api } from "../../../frontend/src/api";
-import ExamsPage, { fmtDateTime } from "../../../frontend/src/pages/ExamsPage";
+import { fmtDateTime } from "../../../frontend/src/dateTime";
+import ExamsPage from "../../../frontend/src/pages/ExamsPage";
 
 const mockedApi = vi.mocked(api);
 
