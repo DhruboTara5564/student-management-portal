@@ -6,6 +6,7 @@ import type { DataSource } from 'typeorm';
 import { createReply } from 'portal-shared';
 import { getGoogleConfig } from './env';
 import { authenticate } from './middleware/auth';
+import health from './routes/health/get';
 import googleAuth from './routes/auth/google';
 import googleCallback from './routes/auth/google-callback';
 import login from './routes/auth/login';
@@ -127,6 +128,10 @@ export function createApp(db: DataSource): Express {
 
   if (hasFrontendBuild) app.use(express.static(FRONTEND_DIST));
 
+  // Before the session middleware, which reads the database for any request carrying a session
+  // cookie and would turn an outage into a 500.
+  app.use('/api', health);
+
   app.use(session({
     secret: resolveSessionSecret(),
     resave: false,
@@ -143,7 +148,6 @@ export function createApp(db: DataSource): Express {
   assertGoogleConfigInProduction();
   app.use(authenticate);
 
-  app.get('/api/health', (_req, res) => createReply(res, 200, { data: { ok: true } }));
   app.use('/api', login);
   app.use('/api', googleAuth);
   app.use('/api', googleCallback);
