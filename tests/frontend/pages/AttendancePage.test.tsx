@@ -15,7 +15,7 @@ const student: MeResponse = {
 };
 
 const session = makeActiveAttendance({ section: 'B2', max_marks: 7, present_count: 3, total_students: 12 });
-const successText = 'Attendance marked for roll 1001. You earned 7 marks.';
+const successText = 'Attendance marked for roll 1001. You earned 5 marks.';
 
 const renderPage = () => renderWithRouter(<AttendancePage />, { fakeTimers: true });
 const findMarkButton = () => screen.findByRole('button', { name: 'Mark present' });
@@ -28,7 +28,7 @@ describe('AttendancePage', () => {
     localStorage.clear();
     mockedApi.me.mockResolvedValue(student);
     mockedApi.attendanceStatus.mockResolvedValue(session);
-    mockedApi.markAttendance.mockResolvedValue({ ok: true, roll_number: '1001' });
+    mockedApi.markAttendance.mockResolvedValue({ ok: true, roll_number: '1001', marks: 5 });
   });
 
   afterEach(() => {

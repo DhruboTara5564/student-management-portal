@@ -86,7 +86,7 @@ export default function AttendancePage() {
       const res = await api.markAttendance();
       saveLastRoll(res.roll_number);
       setLastRoll(res.roll_number);
-      setMessage(`Attendance marked for roll ${res.roll_number}. You earned ${status?.active ? status.max_marks : 0} marks.`);
+      setMessage(`Attendance marked for roll ${res.roll_number}. You earned ${res.marks} marks.`);
     } catch (err) {
       setError((err as Error).message);
     } finally {
