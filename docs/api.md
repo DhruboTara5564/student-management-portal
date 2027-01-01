@@ -254,7 +254,7 @@ Authentication uses an `express-session` cookie backed by SQLite (`HttpOnly`, `S
 
 - **Auth:** Student (rate limit: 200 req/min per IP)
 - **Body:** None required (uses the signed-in student's linked account).
-- **Response (`200`):** `{ "ok": true, "roll_number": string }` (idempotent insert via `INSERT OR IGNORE`)
+- **Response (`200`):** `{ "ok": true, "roll_number": string, "marks": number }` (idempotent insert via `INSERT OR IGNORE`; `marks` is reduced for late marking and is based on the first `marked_at`)
 - **Errors:**
   - `401` `Not authenticated`
   - `403` `Students only` | `Link your roll number first` | `Student account is not linked`
