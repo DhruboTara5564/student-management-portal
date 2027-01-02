@@ -18,6 +18,7 @@ import type {
   ExamUpdateInput,
   UpdateExamResult,
   ExamListItem,
+  ExamMissingRow,
   ExamPublic,
   ExamSubmissionRow,
   Lab,
@@ -277,6 +278,11 @@ export const api = {
 
   getExamSubmissions: (id: number) =>
     request<ExamSubmissionRow[]>(`/exams/${id}/submissions`, {
+      redirectOnUnauthorized: true,
+    }),
+
+  getExamMissing: (id: number, section: Section) =>
+    request<ExamMissingRow[]>(`/exams/${id}/missing?section=${section}`, {
       redirectOnUnauthorized: true,
     }),
 

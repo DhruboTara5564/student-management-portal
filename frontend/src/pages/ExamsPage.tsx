@@ -4,8 +4,7 @@ import { gradingChanged,getExamStatus, type Exam, type ExamListItem, type Questi
 import { api } from '../api';
 import ExamQuestionEditor, { emptyQuestion } from '../components/ExamQuestionEditor';
 import CopyLinkButton from '../components/CopyLinkButton';
-
-export const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+import { fmtDateTime } from '../dateTime';
 
 // datetime-local values have no offset; new Date() reads them as the browser's local time.
 
@@ -22,6 +21,8 @@ const editedTime = (local: string, original: string | null) => local === toLocal
 
 export default function ExamsPage() {
   const [exams, setExams] = useState<ExamListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Exam | null>(null);
   const [title, setTitle] = useState('');
   const [questions, setQuestions] = useState<Question[]>([emptyQuestion()]);
@@ -37,10 +38,17 @@ export default function ExamsPage() {
   const locked = editing !== null && (editing.starts_at === null || Date.parse(editing.starts_at) <= now);
   const submissionCount = editing ? (exams.find((x) => x.id === editing.id)?.submission_count ?? 0) : 0;
 
-  function load() {
-    api.getExams().then(setExams).catch((err: Error) => setError(err.message));
-  }
+ function load() {
+  setLoading(true);
+  api.getExams()
+    .then(setExams)
+    .catch((err: Error) => setError(err.message))
+    .finally(() => setLoading(false));
+}
   useEffect(load, []);
+  const filteredExams = exams.filter((exam) =>
+  exam.title.toLowerCase().includes(search.trim().toLowerCase())
+);
   useEffect(() => {
    // if (!editing) return;
 
@@ -202,9 +210,27 @@ export default function ExamsPage() {
       </dialog>
 
       <div className="card">
-        <h2>Existing exams</h2>
-        <ul className="list">
-          {exams.map((e) => (
+  <h2>Existing exams</h2>
+
+  <label>
+    Search exams by title
+    <input
+      type="search"
+      placeholder="Search exams"
+      value={search}
+      onChange={(e) => setSearch(e.target.value)}
+    />
+  </label>
+
+  {loading ? (
+    <p role="status">Loading exams...</p>
+  ) : exams.length === 0 ? (
+    <p>No exams yet</p>
+  ) : filteredExams.length === 0 ? (
+    <p>No exams found</p>
+  ) : (
+    <ul className="list">
+       {filteredExams.map((e) => (
             <li key={e.id}>
               <strong>{e.title}</strong>
               <span className="meta">{getExamStatus(e.starts_at, e.ends_at, now)}</span>
@@ -219,7 +245,8 @@ export default function ExamsPage() {
             </li>
           ))}
         </ul>
-      </div>
+  )}
+</div>
     </div>
   );
 }
